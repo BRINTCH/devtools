@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BRINTCH DevTools · Explorateur GitHub</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: auto; background: rgb(8, 14, 24); color: rgb(239, 246, 255); font: 16px / 1.5 system-ui; max-width: 1120px; padding: 0 5%; }
+header, form, nav, footer, .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+header, footer { padding: 24px 0; justify-content: space-between; }
+header { border-bottom: 1px solid rgb(34, 50, 70); }
+strong { letter-spacing: 2px; }
+em { color: rgb(85, 239, 208); font-style: normal; }
+a { color: rgb(116, 198, 255); text-decoration: none; }
+a:hover { text-decoration: underline; }
+section { margin: 32px 0; padding: 32px; border-radius: 20px; background: radial-gradient(at right top, rgb(0, 87, 98), transparent 58%), linear-gradient(110deg, rgb(17, 47, 96), rgb(10, 25, 41)); position: relative; overflow: hidden; }
+svg { position: absolute; right: 0; top: 0; width: 38%; height: 100%; opacity: 0.8; }
+h1 { font-size: clamp(28px, 4vw, 46px); margin: 4px 0 22px; letter-spacing: -1.6px; }
+form { position: relative; max-width: 470px; }
+input, button { font: inherit; border: 1px solid rgb(54, 77, 101); border-radius: 10px; padding: 11px 16px; color: inherit; background: rgb(9, 21, 34); }
+input { min-width: 0; flex: 1 1 0%; }
+button { cursor: pointer; }
+button:hover { border-color: rgb(92, 246, 205); }
+form button, button[aria-pressed="true"] { background: rgb(85, 239, 208); color: rgb(6, 26, 33); font-weight: 650; }
+small, footer, article p, #msg { color: rgb(173, 192, 214); font-size: 14px; }
+#metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+article, .stat { background: rgb(16, 27, 42); border: 1px solid rgb(36, 52, 71); border-radius: 14px; padding: 20px; }
+.stat b { display: block; font-size: 30px; }
+nav { margin: 24px 0 14px; }
+nav button { font-size: 14px; padding: 8px 13px; }
+article { margin-bottom: 12px; overflow-wrap: anywhere; }
+article a { font-weight: 650; font-size: 19px; }
+.row { justify-content: space-between; }
+h2 { font-size: 22px; margin: 0 auto 0 0; }
+article p { font-size: 16px; margin: 8px 0 14px; }
+footer { margin-top: 30px; border-top: 1px solid rgb(36, 52, 71); }
+details { margin-top: 28px; color: rgb(172, 195, 216); }
+summary { cursor: pointer; }
+#msg:empty { display: none; }
+@media (max-width: 740px) {
+  svg { display: none; }
+  section { padding: 20px; }
+  #metrics { grid-template-columns: 1fr 1fr; }
+  form button, h2 { width: 100%; }
+  .stat { padding: 14px; }
+  header { font-size: 14px; }
+}
+</style>
+</head>
+<body>
+<header><div><strong><em>&lt;/&gt;</em> BRINTCH</strong> DevTools</div><a href="https://github.com/BRINTCH">GitHub · BRINTCH</a></header>
+<section>
+<svg viewBox="0 0 360 240" fill="none" stroke="#52fbd2" stroke-width="2" aria-hidden="true">
+<defs><pattern id="g" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1" stroke="none" fill="#6fbefa"></circle></pattern></defs>
+<path fill="url(#g)" stroke="none" d="M0 0h360v240H0z"></path>
+<path d="M0 120h82l20-20h40m100 0h40l28-28h50M0 167h98l27-27h17m100 0h56l30 30h32M173 70V45l-45-45m85 70V32l32-32m-32 170v28l42 42m-82-70v42l-28 28"></path>
+<rect x="142" y="70" width="100" height="100" rx="18" fill="#072836"></rect><path stroke-width="5" d="M178 108l-14 12 14 12m28-24 14 12-14 12m-8-32-12 40"></path></svg>
+<em>EXPLORATEUR GITHUB</em><h1>Vos projets en chiffres</h1>
+<form><input aria-label="Pseudo GitHub" required maxlength="39" pattern="[a-zA-Z0-9][a-zA-Z0-9\-]{0,38}" value="BRINTCH"><button>Analyser</button></form>
+</section>
+<p id="msg" role="status"></p>
+<main hidden>
+<div id="metrics"></div>
+<nav><h2>@BRINTCH</h2><button aria-pressed="true">Tous</button><button aria-pressed="false">Électronique</button><button id="export">Exporter JSON</button></nav>
+<div id="list"></div>
+</main>
+<details><summary>Comment fonctionne DevTools ?</summary><p>Le navigateur envoie le pseudo à l’API REST de GitHub et lit les 100 dépôts publics les plus récemment mis à jour. Les statistiques portent sur la sélection affichée, forks compris. Le filtre électronique recherche des termes comme Arduino, LED ou ESP32 dans les noms, descriptions et sujets. Il peut manquer certains projets.</p><p>Aucun jeton demandé. Les résultats restent en mémoire dans cet onglet. GitHub limite les requêtes anonymes par adresse IP.</p></details>
+<footer>BRINTCH DevTools · Geoffrey Ngoula <a href="https://github.com/BRINTCH/BRINTCH/issues">Assistance sur GitHub</a></footer>
+<script>
+const $=q=>document.querySelector(q), msg=$('#msg'), main=$('main'), buttons=document.querySelectorAll('[aria-pressed]')
+let data=[], selection=[], account, controller
+function add(parent,tag,value){
+ const el=document.createElement(tag)
+ el.textContent=value
+ parent.append(el)
+ return el
+}
+function show(hardware=false){
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(Boolean(i)===hardware)))
+ selection=hardware?data.filter(r=>/(^|[^a-z0-9])(led|arduino|esp32|esp8266|iot|hardware|firmware|raspberry|electronics?|électronique|microcontroller|embedded|stm32)(?![a-z0-9])/i.test([r.name,r.description,...(r.topics||[])].join(' '))):data
+ const sum=k=>selection.reduce((s,r)=>s+r[k],0)
+ $('#metrics').replaceChildren()
+ for(const [label,n] of [['Dépôts publics',selection.length],['Étoiles',sum('stargazers_count')],['Forks',sum('forks_count')],['Langages',new Set(selection.map(r=>r.language).filter(Boolean)).size]]){
+  const card=add($('#metrics'),'div','')
+  card.className='stat'
+  add(card,'small',label)
+  add(card,'b',n.toLocaleString('fr'))
+ }
+ $('h2').textContent='@'+account
+ const list=$('#list')
+ list.replaceChildren()
+ if(!selection.length)add(list,'p','Aucun dépôt dans cette sélection.')
+ for(const r of selection){
+  const card=add(list,'article',''),row=add(card,'div','')
+  row.className='row'
+  add(row,'a',r.name).href='https://github.com/'+encodeURIComponent(account)+'/'+encodeURIComponent(r.name)
+  add(row,'small','★ '+r.stargazers_count+' · '+r.forks_count+' forks')
+  if(r.description)add(card,'p',r.description)
+  add(card,'em',r.language||'Langage non précisé')
+  add(card,'small','  ·  Mis à jour le '+new Date(r.updated_at).toLocaleDateString('fr-FR'))
+ }
+}
+async function load(){
+ controller?.abort()
+ const {signal}=controller=new AbortController()
+ const user=$('input').value
+ main.hidden=true
+ msg.textContent='Lecture des dépôts publics…'
+ try{
+  const res=await fetch('https://api.github.com/users/'+encodeURIComponent(user)+'/repos?per_page=100&sort=updated',{signal,credentials:'omit'})
+  if(!res.ok){msg.textContent=res.status===404?'Compte introuvable. Vérifiez le pseudo.':[403,429].includes(res.status)?'Accès limité par GitHub. Réessayez plus tard.':'GitHub indisponible. Réessayez.';return}
+  const rows=await res.json()
+  if(signal.aborted)return
+  data=rows
+  account=user
+  show()
+  msg.textContent=rows.length===100?'Analyse limitée aux 100 derniers dépôts mis à jour.':''
+  main.hidden=false
+ }catch(e){if(!signal.aborted)msg.textContent='Connexion à GitHub impossible. Vérifiez votre connexion et réessayez.'}
+}
+buttons.forEach((b,i)=>b.onclick=()=>show(Boolean(i)))
+$('form').onsubmit=e=>{e.preventDefault();load()}
+$('#export').onclick=()=>{
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(selection,null,2)],{type:'application/json'}))
+ link.download=account+'.json'
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+load()
+</script>
+</body>
+</html>
