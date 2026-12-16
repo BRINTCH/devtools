@@ -95,7 +95,7 @@ function show(hardware=false){
   const card=add(list,'article',''),row=add(card,'div','')
   row.className='row'
   add(row,'a',r.name).href='https://github.com/'+encodeURIComponent(account)+'/'+encodeURIComponent(r.name)
-  add(row,'small','★ '+r.stargazers_count+' · '+r.forks_count+' forks')
+  add(row,'small',r.stargazers_count+' '+(r.stargazers_count>1?'étoiles':'étoile')+' · '+r.forks_count+' '+(r.forks_count>1?'forks':'fork'))
   if(r.description)add(card,'p',r.description)
   add(card,'em',r.language||'Langage non précisé')
   add(card,'small','  ·  Mis à jour le '+new Date(r.updated_at).toLocaleDateString('fr-FR'))
